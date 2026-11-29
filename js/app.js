@@ -503,16 +503,33 @@
   const CHAT_TZ = 'Asia/Tokyo';
   const CHAT_SWITCH_HOUR = 6; // 朝6時に次の話に替わる（サイトの「今夜」の区切りと同じ）
   const chat = { day: null, token: null, seen: false, pending: false, fast: false, wake: null };
-  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const CHAT_FACES = {
+    renko: ['smile', 'laugh', 'jitome', 'eyes_closed', 'cry', 'panic', 'surprise'],
+    maribel: ['smile', 'laugh', 'jitome', 'eyes_closed', 'surprise'],
+  };
 
-  // 今日の雑談。日付から決まるので、誰がいつ開いても同じ日なら同じ話になる
+  // 今日の雑談。データ（js/chats.js、tools/chat-editor.html で編集）の startDate の日が1話目で、
+  // 1日1話ずつ順番に進み、最後まで行ったら1話目に戻る。日付だけで決まるので、同じ日なら誰が開いても同じ話
   function todaysChat(now = new Date()) {
-    const list = window.CLUB_CHATS || [];
+    const data = window.CLUB_CHATS_DATA || {};
+    const list = Array.isArray(data.episodes) ? data.episodes : [];
     if (!list.length) return null;
     const day = Math.floor((now.getTime() + tzOffset(now.getTime(), CHAT_TZ) - CHAT_SWITCH_HOUR * 3600e3) / 86400000);
-    let step = 5; // 話の数と互いに素な数ずつ進めて、順番どおりに並ばないようにしつつ全話を一巡させる
-    while (gcd(step, list.length) !== 1) step++;
-    return { day, ep: list[(((day * step) % list.length) + list.length) % list.length] };
+    const start = Date.parse(`${data.startDate || '2026-11-29'}T00:00:00Z`) / 86400000;
+    const n = (((day - start) % list.length) + list.length) % list.length;
+    return { day, no: n + 1, total: list.length, ep: list[n] };
+  }
+
+  // 1話ぶんの台詞を、夜／昼の出し分けと {時}{分}{秒} の置き換えを済ませた形にする
+  function chatLinesOf(ep, ctx) {
+    const raw = ep.lines || (ctx.night ? ep.night || ep.day : ep.day || ep.night) || [];
+    return raw
+      .filter((l) => Array.isArray(l) && CHAT_FACES[l[0]] && l[2])
+      .map(([who, expr, text]) => [
+        who,
+        CHAT_FACES[who].includes(expr) ? expr : 'smile',
+        String(text).replace(/\{時\}/g, ctx.h).replace(/\{分\}/g, ctx.mm).replace(/\{秒\}/g, ctx.ss),
+      ]);
   }
   // 待ち時間。タップされたらすぐ次へ
   const chatWait = (ms) => new Promise((resolve) => {
@@ -545,7 +562,7 @@
     $('chat-topic').textContent = L.ui.chatTopic(label, t.ep.title);
     $('chat-count').textContent = L.ui.chatTapAll;
     const ctx = { night: bodyHorizon('Sun', now, state.obs).altitude < -6, h: p.h, mm: pad(p.mi), ss: pad(p.s) };
-    const lines = typeof t.ep.lines === 'function' ? t.ep.lines(ctx) : t.ep.lines;
+    const lines = chatLinesOf(t.ep, ctx);
     const log = $('chat-log');
     log.innerHTML = '';
     (async () => {
