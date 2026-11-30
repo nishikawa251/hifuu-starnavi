@@ -123,22 +123,48 @@
     if (model) p.set('models', model);
     return `https://api.open-meteo.com/v1/forecast?${p}`;
   }
-  async function fetchMeteo(lats, lons) {
-    if (!L.weatherModel) return fetchJSON(meteoURL(lats, lons, null));
+  // 天気データは30分だけブラウザに取っておく。
+  // 再読み込みや観察地の行き来のたびに取り直すと、Open-Meteo の無料枠（1日あたりの回数）をすぐ使い切るため
+  const CACHE_PREFIX = 'hifuu-cache:';
+  const CACHE_MS = 30 * 60000;
+  async function cachedJSON(url) {
+    const key = CACHE_PREFIX + url;
     try {
-      return await fetchJSON(meteoURL(lats, lons, L.weatherModel));
+      const hit = JSON.parse(localStorage.getItem(key) || 'null');
+      if (hit && Date.now() - hit.t < CACHE_MS) return hit.v;
+    } catch (e) { /* 読めなければ取り直す */ }
+    const v = await fetchJSON(url);
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) { // 古いものを掃除してから保存
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(CACHE_PREFIX)) continue;
+        let old = null;
+        try { old = JSON.parse(localStorage.getItem(k)); } catch (e) { /* 壊れていたら消す */ }
+        if (!old || Date.now() - old.t >= CACHE_MS) localStorage.removeItem(k);
+      }
+      localStorage.setItem(key, JSON.stringify({ t: Date.now(), v }));
+    } catch (e) { /* 保存できなくても表示はできる */ }
+    return v;
+  }
+
+  async function fetchMeteo(lats, lons) {
+    if (!L.weatherModel) return cachedJSON(meteoURL(lats, lons, null));
+    try {
+      return await cachedJSON(meteoURL(lats, lons, L.weatherModel));
     } catch (e) {
       console.warn('指定のモデルの取得に失敗したので標準モデルで再試行します', e);
-      return await fetchJSON(meteoURL(lats, lons, null));
+      return await cachedJSON(meteoURL(lats, lons, null));
     }
   }
+  // 外から来た値は数値だけ受け取る（文字列などが混ざっていても画面に流れ込まないように）
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   function toHourMap(json) {
     const h = json.hourly;
     const map = new Map();
     h.time.forEach((t, i) => {
-      map.set(t, {
-        cc: h.cloud_cover[i], low: h.cloud_cover_low?.[i], mid: h.cloud_cover_mid?.[i], high: h.cloud_cover_high?.[i],
-        precip: h.precipitation?.[i] ?? 0, rh: h.relative_humidity_2m?.[i], temp: h.temperature_2m?.[i],
+      map.set(String(t), {
+        cc: num(h.cloud_cover?.[i]), low: num(h.cloud_cover_low?.[i]), mid: num(h.cloud_cover_mid?.[i]), high: num(h.cloud_cover_high?.[i]),
+        precip: num(h.precipitation?.[i]) ?? 0, rh: num(h.relative_humidity_2m?.[i]), temp: num(h.temperature_2m?.[i]),
       });
     });
     return map;
@@ -146,7 +172,7 @@
 
   // 気象庁の府県天気予報（公式APIではないので、仕様が変わったら取れなくなる可能性あり）
   async function fetchJma(code) {
-    const data = await fetchJSON(`https://www.jma.go.jp/bosai/forecast/data/forecast/${code}.json`);
+    const data = await cachedJSON(`https://www.jma.go.jp/bosai/forecast/data/forecast/${encodeURIComponent(code)}.json`);
     const short = data[0];
     const ts0 = short.timeSeries[0];
     const area = ts0.areas[0];
@@ -1040,7 +1066,11 @@
     renderAll();
   }
 
+  // 全国の天気は12都市ぶんの取得になるので、「全国」タブを開いたときに初めて読み込む
+  let nationRequested = false;
   async function loadNation() {
+    if (nationRequested) return;
+    nationRequested = true;
     const locs = window.LOCATIONS;
     try {
       const json = await fetchMeteo(locs.map((l) => l.lat).join(','), locs.map((l) => l.lon).join(','));
@@ -1070,7 +1100,9 @@
     navigator.geolocation.getCurrentPosition((pos) => {
       btn.disabled = false;
       btn.textContent = U.here;
-      const { latitude: lat, longitude: lon } = pos.coords;
+      // 天気サービスに送る位置は小数2桁（およそ1km）に丸める。天気予報にはこれで十分で、正確な現在地を外に出さないため
+      const lat = Math.round(pos.coords.latitude * 100) / 100;
+      const lon = Math.round(pos.coords.longitude * 100) / 100;
       const loc = { id: 'here', name: U.here, lat, lon, tz: BROWSER_TZ, f: /^en-US$/i.test(navigator.language || '') };
       // 日本にいるときは、いちばん近い都市の気象庁の予報区を使う
       if (L.jma && BROWSER_TZ === 'Asia/Tokyo') {
@@ -1429,12 +1461,12 @@
         if (!btn) return;
         tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
         document.querySelectorAll(`.view[data-group="${group}"]`).forEach((v) => { v.hidden = v.dataset.view !== btn.dataset.view; });
+        if (btn.dataset.view === 'nation') loadNation();
       });
     });
     tickClock();
     setInterval(tickClock, 1000);
     loadLocation(window.LOCATIONS.find((l) => l.id === id));
-    loadNation();
   }
 
   init();
