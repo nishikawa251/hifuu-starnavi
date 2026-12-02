@@ -181,15 +181,23 @@
         <p class="community-tag" id="community-tag"></p>
       </div>
       <div class="community-talk" id="community-talk"></div>
-      <div class="community-links">
-        <div><p class="community-label" id="community-post-label"></p><div class="community-btns" id="community-post"></div></div>
-        <div><p class="community-label" id="community-view-label"></p><div class="community-btns" id="community-view"></div></div>
+      <div class="community-view">
+        <p class="community-label" id="community-view-label"></p>
+        <div class="community-btns" id="community-view"></div>
       </div>
       <div class="community-safety">
         <h3>投稿する前に（安全のためのお願い）</h3>
         <ul id="community-rules"></ul>
       </div>
       <p class="community-note" id="community-note"></p>
+      <!-- 投稿は、お願いを読んだあとの一番下に。押すと投稿先を選ぶメニューが開く -->
+      <details class="community-post" id="community-post-menu">
+        <summary id="community-post-label"></summary>
+        <div class="community-post-list">
+          <p class="community-post-hint" id="community-post-hint"></p>
+          <div class="community-btns" id="community-post"></div>
+        </div>
+      </details>
     </section>
 
     <!-- ============ カフェテラスの雑談（二人の掛け合い） ============ -->

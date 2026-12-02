@@ -1313,6 +1313,7 @@
       }
     };
     $('community-post-label').textContent = C.postLabel;
+    $('community-post-hint').textContent = C.postHint;
     links($('community-post'), [
       [C.post.x, `https://x.com/intent/post?text=${enc(C.shareText)}&hashtags=${enc(tag)}&url=${enc(site)}`, true],
       [C.post.bsky, `https://bsky.app/intent/compose?text=${enc(`${C.shareText} #${tag} ${site}`)}`, true],
