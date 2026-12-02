@@ -384,7 +384,7 @@
         ['maribel', 'eyes_closed', 'だから、帰ってから投稿してね。景色は写さなくても、星はちゃんときれいだから'],
       ],
       postLabel: '写真を投稿する',
-      postHint: '投稿先を選んでね。文面とハッシュタグが入った状態で開きます',
+      postHint: '読んだら、投稿先を選んでね。文面とハッシュタグが入った状態で開きます',
       viewLabel: 'みんなの写真を見る',
       post: { x: 'X に投稿', bsky: 'Bluesky に投稿' },
       view: { x: 'X で見る', bsky: 'Bluesky で見る', insta: 'Instagram で見る' },

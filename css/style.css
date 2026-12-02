@@ -396,10 +396,12 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
 .community-post[open] summary::after { transform: translateY(2px) rotate(-135deg); }
 .community-post summary:focus-visible { outline: 2px solid var(--lv4); outline-offset: 2px; }
 .community-post-list {
-  margin-top: 8px; padding: 12px 14px; max-width: 420px; border-radius: 14px;
+  margin-top: 8px; padding: 12px 14px; max-width: 680px; border-radius: 14px;
   background: var(--card-strong); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 .community-post-hint { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-dim); }
+.community-post-list .community-safety { margin-bottom: 12px; }
+.community-note { margin-top: 4px; }
 .community-label { margin: 0 0 6px; font-size: 0.8rem; color: var(--text-dim); }
 .community-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .community-btns a {
