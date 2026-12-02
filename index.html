@@ -140,7 +140,10 @@
         <div class="view" data-group="mary" data-view="chart">
           <div class="chart-head">
             <p class="chart-when" id="chart-when"></p>
-            <label class="toggle"><input type="checkbox" id="show-lines" checked> 星座線</label>
+            <div class="chart-tools">
+              <label class="toggle"><input type="checkbox" id="show-lines" checked> 星座線</label>
+              <button type="button" class="ar-open" id="ar-open">カメラで見る</button>
+            </div>
           </div>
           <div class="chart-box">
             <svg id="star-chart" viewBox="0 0 640 640" role="img" aria-label="全天星図"></svg>
@@ -209,6 +212,25 @@
       <p class="disclaimer">星空指数は雲量・降水・湿度から本サイトが独自に計算した目安です。日本気象協会の「星空指数」とは別のものです。</p>
     </div>
   </footer>
+
+  <!-- カメラで見る（AR星図）。カメラの映像はこの画面に出すだけで、保存も送信もしない -->
+  <div class="ar" id="ar" role="dialog" aria-modal="true" aria-label="カメラで星を見る" hidden>
+    <video class="ar-video" id="ar-video" playsinline muted autoplay></video>
+    <canvas class="ar-canvas" id="ar-canvas"></canvas>
+    <div class="ar-top">
+      <button type="button" class="ar-btn" id="ar-close" aria-label="閉じる">×</button>
+      <p class="ar-place" id="ar-place"></p>
+      <div class="ar-zoom">
+        <button type="button" class="ar-btn" id="ar-zoom-out" aria-label="広く見る">－</button>
+        <button type="button" class="ar-btn" id="ar-zoom-in" aria-label="大きく見る">＋</button>
+      </div>
+    </div>
+    <div class="ar-bottom">
+      <p class="ar-dir" id="ar-dir"></p>
+      <button type="button" class="ar-offset" id="ar-offset" hidden></button>
+      <div class="ar-msg" id="ar-msg"><img src="img/face/maribel-smile.png" alt=""><p id="ar-msg-text"></p></div>
+    </div>
+  </div>
 
   <!-- integrity：CDN 上のファイルが書き換えられていたら読み込まない -->
   <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js" integrity="sha384-LTVHvxfbG3XHla4Lu0C0s9U18B2sBOuzJIeOoVHm2t05SOOORvMbBMEVjXrGau9g" crossorigin="anonymous"></script>

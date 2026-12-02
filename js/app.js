@@ -972,6 +972,363 @@
   }
 
   /* ---------------------------------------------------------
+   * カメラで見る（AR星図）
+   *  背面カメラの映像に、スマホの向き（コンパス・ジャイロ）から計算した星を重ねる。
+   *  カメラの映像は画面に出すだけで、保存も送信もしない。
+   *  向きのセンサーが使えないとき（パソコン・許可なし）は、画面をなぞって見回すプラネタリウムになる
+   * --------------------------------------------------------- */
+  const D2R = Math.PI / 180;
+  const IS_MOBILE = (navigator.maxTouchPoints || 0) > 0 && window.matchMedia('(pointer: coarse)').matches;
+  const AR_OFFSET_KEY = 'hifuu-starnavi:ar-offset';
+  const ar = {
+    open: false, stream: null, raf: 0, ctx: null, w: 0, h: 0,
+    mode: 'manual',              // 'sensor'＝スマホの向きで動く / 'manual'＝なぞって見回す
+    basis: null,                 // 画面の右(r)・上(u)・手前(b) が、地上の 東・北・上 でどちらを向いているか
+    absolute: false,             // コンパス（北の向き）が使えているか
+    yaw: null,                   // iPhone 用：端末の相対の向き → 方位への補正（度）
+    decl: 0,                     // 地磁気の北と真北のずれ（西偏、度）
+    userOffset: 0,               // なぞって直したずれ（度）。端末ごとに保存
+    fov: 66,                     // 画面の長い辺に写る範囲（度）
+    view: { az: 180, alt: 35 },  // なぞって見回すときの向き
+    objs: null, objsAt: 0, lastEvent: 0, drag: null, timers: [], lookText: '', evName: null,
+  };
+  const v3 = {
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  };
+  // 高度・方位 → 地上の向き（東・北・上）
+  const enu = (alt, az) => { const c = Math.cos(alt * D2R); return [c * Math.sin(az * D2R), c * Math.cos(az * D2R), Math.sin(alt * D2R)]; };
+  const angDiff = (a, b) => ((((a - b) % 360) + 540) % 360) - 180;
+
+  // 日本付近の地磁気偏角（西偏）。国土地理院の近似式の1次の項だけ。日本の外では 0
+  function magDeclinationWest(lat, lon) {
+    if (lat < 20 || lat > 46 || lon < 122 || lon > 154) return 0;
+    return (460.585 + 19.003 * (lat - 37) - 6.265 * (lon - 138)) / 60;
+  }
+
+  // DeviceOrientation（α・β・γ）→ 画面の右・上・手前の向き。W3C の Rz(α)·Rx(β)·Ry(γ) の各列
+  function basisFromEuler(alpha, beta, gamma) {
+    const a = alpha * D2R; const b = beta * D2R; const g = gamma * D2R;
+    const ca = Math.cos(a); const sa = Math.sin(a); const cb = Math.cos(b); const sb = Math.sin(b); const cg = Math.cos(g); const sg = Math.sin(g);
+    const x = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg];
+    const y = [-sa * cb, ca * cb, sb];
+    const z = [ca * sg + sa * sb * cg, sa * sg - ca * sb * cg, cb * cg];
+    // 画面が横向きなら、画面の右・上は端末の軸を回したもの
+    const angle = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+    const c = Math.cos(angle * D2R); const s = Math.sin(angle * D2R);
+    return {
+      r: [c * x[0] - s * y[0], c * x[1] - s * y[1], c * x[2] - s * y[2]],
+      u: [s * x[0] + c * y[0], s * x[1] + c * y[1], s * x[2] + c * y[2]],
+      b: z,
+    };
+  }
+  const rotBasis = (B, yawDeg) => { // 方位を時計回りに yaw 度ずらす
+    const c = Math.cos(-yawDeg * D2R); const s = Math.sin(-yawDeg * D2R);
+    const rz = (v) => [c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]];
+    return { r: rz(B.r), u: rz(B.u), b: rz(B.b) };
+  };
+  function manualBasis() {
+    const f = enu(ar.view.alt, ar.view.az);
+    const r = v3.norm(v3.cross(f, [0, 0, 1]));
+    return { r, u: v3.cross(r, f), b: [-f[0], -f[1], -f[2]] };
+  }
+  // 手ぶれで星が震えないよう、向きを少しずつ追いかける
+  function smoothBasis(nb) {
+    if (!ar.basis) { ar.basis = nb; return; }
+    const k = 0.25;
+    const mix = (p, q) => v3.norm([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]);
+    const b = mix(ar.basis.b, nb.b);
+    let r = mix(ar.basis.r, nb.r);
+    const d = v3.dot(r, b);
+    r = v3.norm([r[0] - d * b[0], r[1] - d * b[1], r[2] - d * b[2]]);
+    ar.basis = { r, u: v3.cross(b, r), b };
+  }
+
+  function onOrientation(e) {
+    if (e.alpha == null || e.beta == null || e.gamma == null) return;
+    let B = basisFromEuler(e.alpha, e.beta, e.gamma);
+    const heading = typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading) ? e.webkitCompassHeading : null;
+    if (heading != null) {
+      // iPhone：α は相対なので、コンパスの向き（カメラが向いている方位）に合わせて回す
+      const f = [-B.b[0], -B.b[1], -B.b[2]];
+      if (Math.hypot(f[0], f[1]) > 0.3) {
+        const target = heading - Math.atan2(f[0], f[1]) / D2R;
+        ar.yaw = ar.yaw == null ? target : ar.yaw + angDiff(target, ar.yaw) * 0.08;
+      }
+      if (ar.yaw == null) return;
+      B = rotBasis(B, ar.yaw);
+    }
+    ar.absolute = heading != null || e.absolute === true;
+    ar.lastEvent = Date.now();
+    if (ar.mode !== 'sensor') {
+      ar.mode = 'sensor';
+      arSay(L.ar.start);
+      arLater(() => arSay(ar.absolute ? L.ar.calib : L.ar.noCompass), 5500);
+    }
+    smoothBasis(B);
+  }
+
+  function arComputeObjects() {
+    const now = new Date();
+    const obs = state.obs;
+    const stars = {};
+    for (const [k, s] of Object.entries(window.STARS)) {
+      const h = A.Horizon(now, obs, s[0], s[1], 'normal');
+      stars[k] = { alt: h.altitude, az: h.azimuth, s };
+    }
+    const planets = PLANETS.map((p) => { const h = bodyHorizon(p.body, now, obs); return { ...p, alt: h.altitude, az: h.azimuth }; });
+    const mh = bodyHorizon('Moon', now, obs);
+    const deep = window.DEEP_SKY.map((d) => { const h = A.Horizon(now, obs, d.ra, d.dec, 'normal'); return { ...d, alt: h.altitude, az: h.azimuth }; });
+    ar.objs = { stars, planets, moon: { alt: mh.altitude, az: mh.azimuth, phase: A.MoonPhase(now) }, deep };
+    const p = localParts(now, state.tz);
+    $('ar-place').textContent = L.ar.place(state.loc.name, `${p.h}:${pad(p.mi)}`) + (state.loc.id === 'here' ? '' : L.ar.placeTip);
+  }
+
+  function arDraw() {
+    ar.raf = requestAnimationFrame(arDraw);
+    if (!ar.open) return;
+    if (Date.now() - ar.objsAt > 1000) { arComputeObjects(); ar.objsAt = Date.now(); }
+    if (ar.mode === 'manual') ar.basis = manualBasis();
+    const B = ar.basis;
+    const ctx = ar.ctx;
+    const W = ar.w; const H = ar.h;
+    ctx.clearRect(0, 0, W, H);
+    if (!ar.stream) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#060a1f'); g.addColorStop(1, '#141c4a');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = 'rgba(5,8,22,.18)'; ctx.fillRect(0, 0, W, H); // 映像を少し暗くして星を見やすく
+    }
+    if (!B || !ar.objs) return;
+    const corr = ar.mode === 'sensor' ? (ar.absolute ? ar.decl : 0) + ar.userOffset : 0;
+    const focal = (Math.max(W, H) / 2) / Math.tan((ar.fov / 2) * D2R);
+    const P = (alt, az) => {
+      const e = enu(alt, az + corr);
+      const depth = -v3.dot(B.b, e);
+      if (depth <= 0.05) return null;
+      const x = W / 2 + (v3.dot(B.r, e) / depth) * focal;
+      const y = H / 2 - (v3.dot(B.u, e) / depth) * focal;
+      return (x < -W || x > 2 * W || y < -H || y > 2 * H) ? null : [x, y];
+    };
+    const label = (text, x, y, color, size = 13, weight = 600, align = 'left') => {
+      ctx.font = `${weight} ${size}px 'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif`;
+      ctx.textAlign = align; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5,8,22,.85)'; ctx.lineJoin = 'round';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color; ctx.fillText(text, x, y);
+    };
+    const { stars, planets, moon, deep } = ar.objs;
+
+    // 地平線と方角
+    ctx.beginPath();
+    let pen = false;
+    for (let az = 0; az <= 360; az += 3) {
+      const p = P(0, az);
+      if (!p) { pen = false; continue; }
+      if (pen) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
+      pen = true;
+    }
+    ctx.setLineDash([8, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,217,102,.75)'; ctx.stroke(); ctx.setLineDash([]);
+    L.dirs.forEach((d, i) => {
+      if (i % 2) return;
+      const p = P(3, i * 22.5);
+      if (p) label(d, p[0], p[1], i % 4 === 0 ? '#ffe9a8' : '#e0cf96', i % 4 === 0 ? 22 : 15, 700, 'center');
+    });
+
+    // 星座線
+    if (state.showLines) {
+      ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(200,180,255,.7)';
+      ctx.beginPath();
+      for (const c of window.CONSTELLATIONS) {
+        for (const [a, b] of c.lines) {
+          if (a === b) continue;
+          const pa = P(stars[a].alt, stars[a].az); const pb = P(stars[b].alt, stars[b].az);
+          if (!pa || !pb) continue;
+          ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]);
+        }
+      }
+      ctx.stroke();
+    }
+    // 星
+    const named = [];
+    for (const st of Object.values(stars)) {
+      if (st.alt < -2) continue;
+      const p = P(st.alt, st.az);
+      if (!p) continue;
+      const [, , mag, name, color] = st.s;
+      const r = clamp(3.4 - 0.7 * mag, 1.1, 5.6);
+      if (mag < 1.2) { ctx.globalAlpha = 0.28; ctx.fillStyle = color || '#fff'; ctx.beginPath(); ctx.arc(p[0], p[1], r * 2.6, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = color || '#f4f6ff'; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 6.283); ctx.fill();
+      if (name && st.alt > 0) named.push([name, p[0] + r + 5, p[1]]);
+    }
+    for (const [name, x, y] of named) label(name, x, y, '#dfe5ff', 13, 500);
+    // 星座名
+    for (const c of window.CONSTELLATIONS) {
+      const keys = [...new Set(c.lines.flat())];
+      if (keys.length < 3) continue;
+      const pts = keys.map((k) => (stars[k].alt > 3 ? P(stars[k].alt, stars[k].az) : null)).filter(Boolean);
+      if (pts.length < 2) continue;
+      label(c.name.replace(/\s*[（(].*[）)]/, ''), pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length + 18, 'rgba(215,200,255,.95)', 14, 700, 'center');
+    }
+    for (const d of deep) {
+      if (d.alt < 2) continue;
+      const p = P(d.alt, d.az);
+      if (p) label(d.name, p[0], p[1], '#b9c3ee', 12, 500, 'center');
+    }
+    // 惑星と月
+    for (const pl of planets) {
+      if (pl.alt < -1) continue;
+      const p = P(pl.alt, pl.az);
+      if (!p) continue;
+      ctx.fillStyle = pl.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 6.283); ctx.fill(); ctx.stroke();
+      label(pl.name, p[0] + 10, p[1] - 9, pl.color, 15, 700);
+    }
+    if (moon.alt > -1) {
+      const p = P(moon.alt, moon.az);
+      if (p) {
+        ctx.save(); ctx.translate(p[0], p[1]);
+        ctx.fillStyle = 'rgba(255,243,196,.18)'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#262c4f'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#fff3c4'; ctx.fill(new Path2D(moonPath(moon.phase, 15)));
+        ctx.restore();
+        label(L.ui.moon, p[0] + 22, p[1], '#fff3c4', 16, 700);
+      }
+    }
+    // 真ん中の目印と、いま向いている方角
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, 16, 0, 6.283); ctx.stroke();
+    const f = [-B.b[0], -B.b[1], -B.b[2]];
+    const az = ((Math.atan2(f[0], f[1]) / D2R - corr) % 360 + 360) % 360;
+    const text = L.ar.looking(dirName(az), Math.round(Math.asin(clamp(f[2], -1, 1)) / D2R));
+    if (text !== ar.lookText) { ar.lookText = text; $('ar-dir').textContent = text; }
+  }
+
+  function arResize() {
+    const cv = $('ar-canvas');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    ar.w = window.innerWidth; ar.h = window.innerHeight;
+    cv.width = Math.round(ar.w * dpr); cv.height = Math.round(ar.h * dpr);
+    ar.ctx = cv.getContext('2d');
+    ar.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function arSay(text) {
+    const box = $('ar-msg');
+    $('ar-msg-text').textContent = text;
+    box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
+  }
+  const arLater = (fn, ms) => ar.timers.push(setTimeout(() => { if (ar.open) fn(); }, ms));
+  function arShowOffset() {
+    const b = $('ar-offset');
+    const d = Math.round(ar.userOffset);
+    b.hidden = ar.mode !== 'sensor' || d === 0;
+    b.textContent = L.ar.offset(d);
+  }
+
+  async function openAR() {
+    if (ar.open || !state.obs) return;
+    // iPhone は、ボタンを押したこの瞬間にしか「動作と方向」の許可を求められない
+    let permission = null;
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      permission = DeviceOrientationEvent.requestPermission().catch(() => 'denied');
+    }
+    ar.open = true;
+    ar.mode = 'manual'; ar.basis = null; ar.yaw = null; ar.objsAt = 0; ar.lookText = '';
+    ar.decl = magDeclinationWest(state.loc.lat, state.loc.lon);
+    try { ar.userOffset = Number(localStorage.getItem(AR_OFFSET_KEY)) || 0; } catch (e) { ar.userOffset = 0; }
+    $('ar').hidden = false;
+    document.documentElement.classList.add('ar-on');
+    arResize();
+    arShowOffset();
+    arSay(L.ar.preparing);
+    cancelAnimationFrame(ar.raf);
+    ar.raf = requestAnimationFrame(arDraw);
+
+    if (IS_MOBILE && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        if (!ar.open) { stream.getTracks().forEach((t) => t.stop()); return; }
+        ar.stream = stream;
+        const v = $('ar-video');
+        v.srcObject = stream;
+        v.play().catch(() => {});
+      } catch (e) {
+        ar.stream = null;
+        if (ar.open) arSay(L.ar.noCamera);
+      }
+    }
+    if (!ar.open) return;
+    const perm = permission ? await permission : 'granted';
+    if (!ar.open) return;
+    if (perm === 'granted') {
+      ar.evName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+      window.addEventListener(ar.evName, onOrientation);
+    }
+    // しばらく待っても向きが届かなければ、なぞって見回すモードのまま
+    arLater(() => {
+      if (ar.mode !== 'manual') return;
+      arSay(!IS_MOBILE ? L.ar.manual : perm === 'granted' ? L.ar.noSensor : L.ar.denied);
+    }, 1500);
+  }
+
+  function closeAR() {
+    if (!ar.open) return;
+    ar.open = false;
+    cancelAnimationFrame(ar.raf);
+    if (ar.evName) { window.removeEventListener(ar.evName, onOrientation); ar.evName = null; }
+    if (ar.stream) { ar.stream.getTracks().forEach((t) => t.stop()); ar.stream = null; }
+    $('ar-video').srcObject = null;
+    ar.timers.forEach(clearTimeout); ar.timers = [];
+    $('ar').hidden = true;
+    document.documentElement.classList.remove('ar-on');
+    $('ar-open').focus();
+  }
+
+  function initAR() {
+    const btn = $('ar-open');
+    if (!btn) return;
+    btn.textContent = IS_MOBILE ? L.ar.open : L.ar.openNoCam;
+    btn.addEventListener('click', openAR);
+    $('ar-close').addEventListener('click', closeAR);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ar.open) closeAR(); });
+    window.addEventListener('resize', () => { if (ar.open) arResize(); });
+    $('ar-zoom-in').addEventListener('click', () => { ar.fov = clamp(ar.fov * 0.85, 25, 110); });
+    $('ar-zoom-out').addEventListener('click', () => { ar.fov = clamp(ar.fov / 0.85, 25, 110); });
+    $('ar-offset').addEventListener('click', () => {
+      ar.userOffset = 0;
+      try { localStorage.removeItem(AR_OFFSET_KEY); } catch (e) { /* noop */ }
+      arShowOffset();
+    });
+    // なぞる：センサーで動いているときは方角のずれ直し、そうでなければ見回す
+    const cv = $('ar-canvas');
+    cv.addEventListener('pointerdown', (e) => {
+      ar.drag = { x: e.clientX, y: e.clientY, off: ar.userOffset, az: ar.view.az, alt: ar.view.alt };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!ar.drag) return;
+      const per = ar.fov / Math.max(ar.w, ar.h);
+      const dx = e.clientX - ar.drag.x; const dy = e.clientY - ar.drag.y;
+      if (ar.mode === 'sensor') {
+        ar.userOffset = ((ar.drag.off + dx * per + 540) % 360) - 180;
+        arShowOffset();
+      } else {
+        ar.view.az = (ar.drag.az - dx * per + 360) % 360;
+        ar.view.alt = clamp(ar.drag.alt + dy * per, -10, 85);
+      }
+    });
+    const end = () => {
+      if (!ar.drag) return;
+      ar.drag = null;
+      if (ar.mode === 'sensor') { try { localStorage.setItem(AR_OFFSET_KEY, String(Math.round(ar.userOffset * 10) / 10)); } catch (e) { /* noop */ } }
+    };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+  }
+
+  /* ---------------------------------------------------------
    * 全体の流れ
    * --------------------------------------------------------- */
   function computeSkies() {
@@ -1453,6 +1810,7 @@
       startWhenSeen();
     }
     initGrave();
+    initAR();
     // 各パネルの中のタブ切り替え
     document.querySelectorAll('.subtabs').forEach((tabs) => {
       const group = tabs.dataset.group;

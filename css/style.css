@@ -374,6 +374,43 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
 .chat-count { font-size: 0.78rem; color: var(--text-faint); }
 .chat-log { cursor: pointer; }
 
+/* ---------- カメラで見る（AR星図） ---------- */
+.chart-head { align-items: center; flex-wrap: wrap; }
+.chart-tools { display: flex; align-items: center; gap: 12px; }
+.ar-open {
+  font: inherit; font-size: 0.88rem; font-weight: 700; color: #1a1026; cursor: pointer; white-space: nowrap;
+  background: var(--mary); border: 0; border-radius: 999px; padding: 6px 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+.ar-open::before { content: ''; display: inline-block; width: 14px; height: 11px; margin-right: 6px; vertical-align: -1px; border: 2px solid currentColor; border-radius: 3px; box-sizing: border-box; background: radial-gradient(circle, currentColor 2.4px, transparent 2.6px); }
+html.ar-on { overflow: hidden; }
+.ar { position: fixed; inset: 0; z-index: 200; background: #050816; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ar[hidden] { display: none; }
+.ar-video, .ar-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ar-video { object-fit: cover; }
+.ar-canvas { cursor: grab; }
+.ar-top {
+  position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px; background: linear-gradient(to bottom, rgba(5, 8, 22, 0.75), rgba(5, 8, 22, 0));
+}
+.ar-place { flex: 1; margin: 0; font-size: 0.8rem; color: #dfe5ff; text-shadow: 0 1px 3px #000; line-height: 1.4; }
+.ar-zoom { display: flex; gap: 6px; }
+.ar-btn {
+  width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(5, 8, 22, 0.55); color: #fff; font: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; backdrop-filter: blur(4px);
+}
+.ar-bottom {
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 8px;
+  padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 14px); background: linear-gradient(to top, rgba(5, 8, 22, 0.8), rgba(5, 8, 22, 0)); pointer-events: none;
+}
+/* いま向いている方角は、真ん中の輪のすぐ下に出す（地平線の方角の文字と重ならないように） */
+.ar-dir { position: fixed; left: 50%; top: calc(50% + 24px); transform: translateX(-50%); margin: 0; font-family: var(--font-head); font-size: 1.05rem; color: #fff; text-shadow: 0 1px 4px #000, 0 0 2px #000; white-space: nowrap; pointer-events: none; }
+.ar-offset { pointer-events: auto; font: inherit; font-size: 0.75rem; color: #ffe9a8; background: rgba(5, 8, 22, 0.6); border: 1px solid rgba(255, 217, 102, 0.5); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.ar-offset[hidden] { display: none; }
+.ar-msg { display: flex; align-items: center; gap: 10px; max-width: 560px; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s; }
+.ar-msg.show { opacity: 1; transform: none; }
+.ar-msg img { width: 44px; height: 44px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 0 2px var(--mary); }
+.ar-msg p { margin: 0; padding: 8px 14px; border-radius: 14px; border-bottom-left-radius: 4px; background: #efe8ff; color: #1b1f3a; font-size: 0.9rem; line-height: 1.6; }
+
 /* ---------- オープニング ---------- */
 html.splash-on { overflow: hidden; }
 .splash {
