@@ -58,3 +58,12 @@ window.LOCATIONS = [
   { id: 'naha',      name: '那覇',   lat: 26.2124, lon: 127.6809, jma: '471000' },
 ];
 window.DEFAULT_LOCATION = 'kyoto';
+
+/*
+ * みんなの星空（SNS への投稿の呼びかけ）
+ *  このサイトは写真を集めたり保存したりしない。各 SNS の投稿画面とハッシュタグ検索へ案内するだけ
+ *  hashtag は「#」なしで書く。変えるときはここだけ
+ */
+window.COMMUNITY = {
+  hashtag: '秘封星空ナビ',
+};

@@ -1286,6 +1286,47 @@
     $('ar-open').focus();
   }
 
+  /* ---------------------------------------------------------
+   * みんなの星空：SNS の投稿画面とハッシュタグ検索へのリンク、安全のためのお願い
+   *  写真はこのサイトでは集めない・保存しない・自動で並べない
+   * --------------------------------------------------------- */
+  function initCommunity() {
+    const box = $('community');
+    const C = L.community;
+    const tag = String((window.COMMUNITY && window.COMMUNITY.hashtag) || '').replace(/^#/, '').trim();
+    if (!box) return;
+    if (!C || !tag) { box.hidden = true; return; }
+    const enc = encodeURIComponent;
+    const canonical = document.querySelector('link[rel="canonical"]');
+    const site = canonical ? canonical.href : location.href.split('#')[0];
+    $('community-tag').textContent = C.tag(tag);
+    const talk = $('community-talk');
+    for (const [who, expr, text] of C.talk) talk.appendChild(chatLineEl(who, expr, text));
+    const links = (el, items) => {
+      for (const [label, url, primary] of items) {
+        const a = document.createElement('a');
+        a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.textContent = label;
+        a.setAttribute('aria-label', `${label}${C.newTab}`);
+        if (primary) a.className = 'primary';
+        el.appendChild(a);
+      }
+    };
+    $('community-post-label').textContent = C.postLabel;
+    links($('community-post'), [
+      [C.post.x, `https://x.com/intent/post?text=${enc(C.shareText)}&hashtags=${enc(tag)}&url=${enc(site)}`, true],
+      [C.post.bsky, `https://bsky.app/intent/compose?text=${enc(`${C.shareText} #${tag} ${site}`)}`, true],
+    ]);
+    $('community-view-label').textContent = C.viewLabel;
+    links($('community-view'), [
+      [C.view.x, `https://x.com/search?q=${enc(`#${tag}`)}&f=live`],
+      [C.view.bsky, `https://bsky.app/hashtag/${enc(tag)}`],
+      [C.view.insta, `https://www.instagram.com/explore/tags/${enc(tag)}/`],
+    ]);
+    $('community-rules').innerHTML = C.rules.map((r) => `<li>${r}</li>`).join(''); // 文言ファイルの固定文（<strong> を含む）
+    $('community-note').textContent = C.note;
+  }
+
   function initAR() {
     const btn = $('ar-open');
     if (!btn) return;
@@ -1811,6 +1852,7 @@
     }
     initGrave();
     initAR();
+    initCommunity();
     // 各パネルの中のタブ切り替え
     document.querySelectorAll('.subtabs').forEach((tabs) => {
       const group = tabs.dataset.group;
