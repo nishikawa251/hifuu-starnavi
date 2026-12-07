@@ -410,6 +410,12 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
   background: var(--card-strong); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 .community-post-hint { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-dim); }
+.community-copied { margin: 10px 0 0; font-size: 0.85rem; font-weight: 700; color: #bdf0c6; line-height: 1.6; }
+.community-copied.failed { color: #ffd0d4; user-select: all; }
+.community-insta-note {
+  margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0;
+  background: rgba(255, 217, 102, 0.06); font-size: 0.8rem; color: var(--text-dim); line-height: 1.7;
+}
 .community-post-list .community-safety { margin-bottom: 12px; }
 .community-note { margin-top: 4px; }
 .community-label { margin: 0 0 6px; font-size: 0.8rem; color: var(--text-dim); }

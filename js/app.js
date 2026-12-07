@@ -1290,6 +1290,22 @@
    * みんなの星空（メリーの星空案内のタブ）：SNS の投稿画面とハッシュタグ検索へのリンク、安全のためのお願い
    *  写真はこのサイトでは集めない・保存しない・自動で並べない
    * --------------------------------------------------------- */
+  // 文字をクリップボードにコピー（できなければ false）
+  function copyText(text) {
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    };
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true, () => fallback());
+    return Promise.resolve(fallback());
+  }
+
   function initCommunity() {
     const box = $('community');
     const C = L.community;
@@ -1318,10 +1334,23 @@
     };
     $('community-post-label').textContent = C.postLabel;
     $('community-post-hint').textContent = C.postHint;
-    links($('community-post'), [
+    const post = $('community-post');
+    links(post, [
       [C.post.x, `https://x.com/intent/post?text=${enc(C.shareText)}&hashtags=${enc(tag)}&url=${enc(site)}`, true],
       [C.post.bsky, `https://bsky.app/intent/compose?text=${enc(`${C.shareText} #${tag} ${site}`)}`, true],
+      [C.post.insta, 'https://www.instagram.com/', true],
     ]);
+    // Instagram は文面を入れた状態で投稿画面を開けないので、押したら文面とハッシュタグをコピーしてから開く
+    const caption = `${C.shareText} #${tag}`;
+    const copied = $('community-copied');
+    post.lastElementChild.addEventListener('click', () => {
+      copyText(caption).then((ok) => {
+        copied.hidden = false;
+        copied.classList.toggle('failed', !ok);
+        copied.textContent = ok ? C.copied : C.copyFailed(caption);
+      });
+    });
+    $('community-insta-note').textContent = C.instaNote;
     $('community-view-label').textContent = C.viewLabel;
     links($('community-view'), [
       [C.view.x, `https://x.com/search?q=${enc(`#${tag}`)}&f=live`],
