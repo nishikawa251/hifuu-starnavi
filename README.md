@@ -181,6 +181,8 @@ img/               立ち絵を置く場所
 tools/             雑談エディタ・OGP画像の元（ローカル専用・リポジトリには入れない）
 ```
 
+`.claude/skills/frontend-design/` は、デザインを直すときに Claude Code が読む手引き（[anthropics/skills](https://github.com/anthropics/skills) の frontend-design をそのまま入れたもの。Apache License 2.0、`LICENSE.txt` 同梱）。サイトの表示には使わず、GitHub Pages でも公開されない（`.` で始まるフォルダは配信されない）。
+
 ## 注意
 
 本サイトは東方Project（上海アリス幻樂団）の二次創作で、公式とは関係ありません。
