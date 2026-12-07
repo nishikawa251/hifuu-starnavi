@@ -1361,13 +1361,38 @@
     $('community-note').textContent = C.note;
   }
 
+  // 起動する前の注意。「はじめる」を押したら起動（iPhone の向きの許可も、このボタンを押した瞬間に求める）
+  function openARIntro() {
+    if (ar.open || !state.obs) return;
+    $('ar-intro').hidden = false;
+    $('ar-intro-start').focus();
+  }
+  function closeARIntro(start) {
+    if ($('ar-intro').hidden) return;
+    $('ar-intro').hidden = true;
+    if (start) openAR(); else $('ar-open').focus();
+  }
+
   function initAR() {
     const btn = $('ar-open');
     if (!btn) return;
-    btn.textContent = IS_MOBILE ? L.ar.open : L.ar.openNoCam;
-    btn.addEventListener('click', openAR);
+    const label = IS_MOBILE ? L.ar.open : L.ar.openNoCam;
+    btn.textContent = label;
+    btn.addEventListener('click', openARIntro);
+    const I = L.ar.intro;
+    $('ar-intro-title').textContent = label;
+    $('ar-intro-list').innerHTML = (IS_MOBILE ? I.mobile : I.desktop).map((t) => `<li>${esc(t)}</li>`).join('');
+    $('ar-intro-start').textContent = I.start;
+    $('ar-intro-cancel').textContent = I.cancel;
+    $('ar-intro-start').addEventListener('click', () => closeARIntro(true));
+    $('ar-intro-cancel').addEventListener('click', () => closeARIntro(false));
+    $('ar-intro').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeARIntro(false); });
     $('ar-close').addEventListener('click', closeAR);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ar.open) closeAR(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!$('ar-intro').hidden) closeARIntro(false);
+      else if (ar.open) closeAR();
+    });
     window.addEventListener('resize', () => { if (ar.open) arResize(); });
     $('ar-zoom-in').addEventListener('click', () => { ar.fov = clamp(ar.fov * 0.85, 25, 110); });
     $('ar-zoom-out').addEventListener('click', () => { ar.fov = clamp(ar.fov / 0.85, 25, 110); });

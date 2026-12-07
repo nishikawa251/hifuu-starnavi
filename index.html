@@ -241,6 +241,18 @@
   </footer>
 
   <!-- カメラで見る（AR星図）。カメラの映像はこの画面に出すだけで、保存も送信もしない -->
+  <!-- 空を見回す／カメラで見る を始める前の注意（「はじめる」を押すと起動） -->
+  <div class="ar-intro" id="ar-intro" role="dialog" aria-modal="true" aria-labelledby="ar-intro-title" hidden>
+    <div class="ar-intro-card">
+      <h2 class="ar-intro-title" id="ar-intro-title"></h2>
+      <ul class="ar-intro-list" id="ar-intro-list"></ul>
+      <div class="ar-intro-btns">
+        <button type="button" class="ar-intro-cancel" id="ar-intro-cancel"></button>
+        <button type="button" class="ar-intro-start" id="ar-intro-start"></button>
+      </div>
+    </div>
+  </div>
+
   <div class="ar" id="ar" role="dialog" aria-modal="true" aria-label="カメラで星を見る" hidden>
     <video class="ar-video" id="ar-video" playsinline muted autoplay></video>
     <canvas class="ar-canvas" id="ar-canvas"></canvas>
