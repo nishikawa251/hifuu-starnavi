@@ -1641,6 +1641,7 @@
    *  観察地の今の時刻か、メリーの星図の時刻（スライダー）のどちらかが丑三つ時ならOK
    * --------------------------------------------------------- */
   const GRAVE_KEY = 'hifuu-starnavi:rendaino';
+  const SCENE_KEY = 'hifuu-starnavi:rendaino-scene'; // 冥界の会話を、入るたびに次の場面にするための番号
   function isUshimitsu() {
     const p = localParts(new Date());
     if (p.h === 2 && p.mi < 30) return true;
@@ -1803,7 +1804,16 @@
     const box = veil.querySelector('.nw-lines');
     const back = veil.querySelector('.nw-back');
     const card = veil.querySelector('.nw-card');
-    const lines = G.lines(localParts(new Date(), 'Asia/Tokyo').mo); // 二人がいるのは京都なので、京都の今の月
+    const month = localParts(new Date(), 'Asia/Tokyo').mo; // 二人がいるのは京都なので、京都の今の月
+    const scenes = G.scenes ? G.scenes(month) : [G.lines(month)];
+    // 入るたびに次の場面へ（覚えておけないときは、どれかをランダムに）
+    let n = Math.floor(Math.random() * scenes.length);
+    try {
+      const saved = parseInt(localStorage.getItem(SCENE_KEY), 10);
+      n = Number.isFinite(saved) ? saved % scenes.length : 0;
+      localStorage.setItem(SCENE_KEY, String((n + 1) % scenes.length));
+    } catch (e) { /* noop */ }
+    const lines = scenes[n];
     (async () => {
       for (let i = 0; i < lines.length; i++) {
         await sleep(REDUCE_MOTION ? 0 : i === 0 ? 1300 : 1900);
