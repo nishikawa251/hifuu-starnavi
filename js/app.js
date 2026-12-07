@@ -1287,7 +1287,7 @@
   }
 
   /* ---------------------------------------------------------
-   * みんなの星空：SNS の投稿画面とハッシュタグ検索へのリンク、安全のためのお願い
+   * みんなの星空（メリーの星空案内のタブ）：SNS の投稿画面とハッシュタグ検索へのリンク、安全のためのお願い
    *  写真はこのサイトでは集めない・保存しない・自動で並べない
    * --------------------------------------------------------- */
   function initCommunity() {
@@ -1295,13 +1295,17 @@
     const C = L.community;
     const tag = String((window.COMMUNITY && window.COMMUNITY.hashtag) || '').replace(/^#/, '').trim();
     if (!box) return;
-    if (!C || !tag) { box.hidden = true; return; }
+    if (!C || !tag) { // ハッシュタグがなければ、タブごと出さない
+      const tab = $('community-tab');
+      if (tab) tab.remove();
+      box.closest('.view').remove();
+      return;
+    }
     const enc = encodeURIComponent;
     const canonical = document.querySelector('link[rel="canonical"]');
     const site = canonical ? canonical.href : location.href.split('#')[0];
     $('community-tag').textContent = C.tag(tag);
-    const talk = $('community-talk');
-    for (const [who, expr, text] of C.talk) talk.appendChild(chatLineEl(who, expr, text));
+    $('community-lead').textContent = C.lead;
     const links = (el, items) => {
       for (const [label, url, primary] of items) {
         const a = document.createElement('a');

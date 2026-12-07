@@ -135,6 +135,7 @@
           <button type="button" role="tab" data-view="consts" aria-selected="false">星座</button>
           <button type="button" role="tab" data-view="moon" aria-selected="false">月と夜<span class="wide-only">の時間</span></button>
           <button type="button" role="tab" data-view="meteors" aria-selected="false">流星群</button>
+          <button type="button" role="tab" data-view="community" aria-selected="false" id="community-tab">みんな<span class="wide-only">の星空</span></button>
         </div>
 
         <div class="view" data-group="mary" data-view="chart">
@@ -171,6 +172,30 @@
         <div class="view" data-group="mary" data-view="meteors" hidden>
           <div class="meteors" id="meteors"></div>
         </div>
+        <!-- みんなの星空（SNS の投稿画面とハッシュタグ検索への案内。写真はこのサイトでは集めない） -->
+        <div class="view" data-group="mary" data-view="community" hidden>
+          <div class="community" id="community">
+            <p class="community-tag" id="community-tag"></p>
+            <p class="community-lead" id="community-lead"></p>
+            <div class="community-view">
+              <p class="community-label" id="community-view-label"></p>
+              <div class="community-btns" id="community-view"></div>
+            </div>
+            <p class="community-note" id="community-note"></p>
+            <!-- 一番下の「写真を投稿する」。開くと、安全のためのお願い → 投稿先のボタン の順に出る -->
+            <details class="community-post" id="community-post-menu">
+              <summary id="community-post-label"></summary>
+              <div class="community-post-list">
+                <div class="community-safety">
+                  <h3>投稿する前に（安全のためのお願い）</h3>
+                  <ul id="community-rules"></ul>
+                </div>
+                <p class="community-post-hint" id="community-post-hint"></p>
+                <div class="community-btns" id="community-post"></div>
+              </div>
+            </details>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -186,32 +211,6 @@
           <span class="chat-count" id="chat-count"></span>
         </div>
       </div>
-    </section>
-
-    <!-- ============ みんなの星空（SNS の投稿画面とハッシュタグ検索への案内。写真はこのサイトでは集めない） ============ -->
-    <section class="panel community-panel" id="community" aria-labelledby="community-title">
-      <div class="community-head">
-        <h2 id="community-title">みんなの星空</h2>
-        <p class="community-tag" id="community-tag"></p>
-      </div>
-      <div class="community-talk" id="community-talk"></div>
-      <div class="community-view">
-        <p class="community-label" id="community-view-label"></p>
-        <div class="community-btns" id="community-view"></div>
-      </div>
-      <p class="community-note" id="community-note"></p>
-      <!-- 一番下の「写真を投稿する」。開くと、安全のためのお願い → 投稿先のボタン の順に出る -->
-      <details class="community-post" id="community-post-menu">
-        <summary id="community-post-label"></summary>
-        <div class="community-post-list">
-          <div class="community-safety">
-            <h3>投稿する前に（安全のためのお願い）</h3>
-            <ul id="community-rules"></ul>
-          </div>
-          <p class="community-post-hint" id="community-post-hint"></p>
-          <div class="community-btns" id="community-post"></div>
-        </div>
-      </details>
     </section>
   </main>
 
