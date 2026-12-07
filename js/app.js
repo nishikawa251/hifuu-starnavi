@@ -1369,9 +1369,11 @@
     ind.className = 'tab-ind';
     ind.setAttribute('aria-hidden', 'true');
     tabs.prepend(ind);
+    let slidAt = -1e9;
     const place = (animate) => {
       const b = tabs.querySelector('button[aria-selected="true"]');
       if (!b || !b.offsetWidth) return; // 見えていないときは、見えたとき（ResizeObserver）に置く
+      if (animate) slidAt = performance.now();
       tabs.dataset.active = b.dataset.view;
       if (!animate) ind.classList.add('no-anim');
       ind.style.width = `${b.offsetWidth}px`;
@@ -1382,8 +1384,9 @@
     };
     place(false);
     // 画面の幅や文字の読み込みでタブの大きさが変わったら、置き直す（アニメーションなし）
+    //  ただし選び直した直後（太字になって「1週間」の幅が変わったときなど）は、滑っている途中なので止めない
     if ('ResizeObserver' in window) {
-      const ro = new ResizeObserver(() => place(false));
+      const ro = new ResizeObserver(() => place(performance.now() - slidAt < 500));
       ro.observe(tabs);
       tabs.querySelectorAll('button').forEach((b) => ro.observe(b));
     }
