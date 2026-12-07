@@ -563,11 +563,10 @@ html.splash-on { overflow: hidden; }
 }
 
 .sp-logo { position: absolute; left: 0; right: 0; bottom: 7vh; padding: 0 16px; text-align: center; }
-.sp-sub { margin: 0; font-size: 0.72rem; letter-spacing: 0.4em; color: #b8c0e6; text-transform: uppercase; animation: sp-fade 0.8s ease 1.2s both; }
 .sp-title {
   margin: 0.15em 0 0.2em; font-family: var(--font-head); font-weight: 700; color: #fff; white-space: nowrap;
   font-size: clamp(1.7rem, 7.4vw, 3.5rem); letter-spacing: 0.08em;
-  text-shadow: 0 0 18px rgba(143, 211, 255, 0.6), 0 0 42px rgba(185, 155, 255, 0.4);
+  text-shadow: 0 2px 12px rgba(5, 8, 22, 0.75);
 }
 .sp-title .sp-gap { width: 0.3em; }
 .sp-title span { display: inline-block; animation: sp-char 0.7s ease-out both; animation-delay: calc(1.3s + var(--i) * 70ms); }
