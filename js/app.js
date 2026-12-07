@@ -1361,6 +1361,35 @@
     $('community-note').textContent = C.note;
   }
 
+  /* ---------------------------------------------------------
+   * タブの札：選ばれているタブの後ろに1枚だけ札を置き、選び直したら滑らせて移す
+   * --------------------------------------------------------- */
+  function initTabSlider(tabs) {
+    const ind = document.createElement('span');
+    ind.className = 'tab-ind';
+    ind.setAttribute('aria-hidden', 'true');
+    tabs.prepend(ind);
+    const place = (animate) => {
+      const b = tabs.querySelector('button[aria-selected="true"]');
+      if (!b || !b.offsetWidth) return; // 見えていないときは、見えたとき（ResizeObserver）に置く
+      tabs.dataset.active = b.dataset.view;
+      if (!animate) ind.classList.add('no-anim');
+      ind.style.width = `${b.offsetWidth}px`;
+      ind.style.height = `${b.offsetHeight}px`;
+      ind.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
+      tabs.classList.add('has-ind');
+      if (!animate) { void ind.offsetWidth; ind.classList.remove('no-anim'); }
+    };
+    place(false);
+    // 画面の幅や文字の読み込みでタブの大きさが変わったら、置き直す（アニメーションなし）
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(() => place(false));
+      ro.observe(tabs);
+      tabs.querySelectorAll('button').forEach((b) => ro.observe(b));
+    }
+    return place;
+  }
+
   // 起動する前の注意。「はじめる」を押したら起動（iPhone の向きの許可も、このボタンを押した瞬間に求める）
   function openARIntro() {
     if (ar.open || !state.obs) return;
@@ -1912,13 +1941,15 @@
     initGrave();
     initAR();
     initCommunity();
-    // 各パネルの中のタブ切り替え
+    // 各パネルの中のタブ切り替え（選んだタブの色の札がスライドして移る）
     document.querySelectorAll('.subtabs').forEach((tabs) => {
       const group = tabs.dataset.group;
+      const slide = initTabSlider(tabs);
       tabs.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-view]');
         if (!btn) return;
         tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+        slide(true);
         document.querySelectorAll(`.view[data-group="${group}"]`).forEach((v) => { v.hidden = v.dataset.view !== btn.dataset.view; });
         if (btn.dataset.view === 'nation') loadNation();
       });

@@ -150,18 +150,29 @@ main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 /* ---------- sub tabs ---------- */
 /* ボタンが並んだ「切り替えスイッチ」型。選択中はキャラクターの色で塗る */
 .subtabs {
-  display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%;
+  position: relative; display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%;
   padding: 4px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(190, 205, 255, 0.22); border-radius: 14px;
 }
 .subtabs button {
+  position: relative; z-index: 1;
   flex: 0 0 auto; font: inherit; font-size: 0.95rem; font-weight: 500; color: #d3d8f5; background: transparent;
   border: 0; border-radius: 10px; padding: 7px 16px; cursor: pointer; white-space: nowrap;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.15s, color 0.25s;
 }
 .subtabs button:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
 .subtabs button[aria-selected="true"] { color: #1a1026; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
 .renko-panel .subtabs button[aria-selected="true"] { background: var(--renko); }
 .mary-panel .subtabs button[aria-selected="true"] { background: var(--mary); }
+/* 選ばれたタブの後ろの札（JS で置く）。札があるときは、タブ自身は塗らずに札を滑らせる */
+.tab-ind {
+  position: absolute; left: 0; top: 0; z-index: 0; border-radius: 10px; pointer-events: none;
+  background: var(--mary); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1), width 0.35s cubic-bezier(0.3, 0.8, 0.3, 1), height 0.35s, background 0.35s;
+}
+.tab-ind.no-anim { transition: none; }
+.subtabs.has-ind .tab-ind { opacity: 1; }
+.renko-panel .tab-ind { background: var(--renko); }
+.subtabs.has-ind button[aria-selected="true"], .subtabs.has-ind button[aria-selected="true"]:hover { background: transparent; box-shadow: none; }
 .view { min-width: 0; }
 .view-note { margin: 10px 0 0; font-size: 0.8rem; color: var(--text-faint); }
 .view-note-top { margin: 0 0 10px; }
@@ -382,6 +393,7 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
   background: var(--gold); box-shadow: 0 0 6px 1px rgba(255, 217, 102, 0.8); animation: community-glow 1.8s ease-in-out infinite alternate;
 }
 .mary-panel .subtabs button[data-view="community"][aria-selected="true"] { color: #2a1d00; background: linear-gradient(135deg, #fff0b8, var(--gold)); }
+.mary-panel .subtabs[data-active="community"] .tab-ind { background: linear-gradient(135deg, #fff0b8, var(--gold)); }
 .mary-panel .subtabs button[data-view="community"][aria-selected="true"]::after { display: none; }
 @keyframes community-glow { from { opacity: 0.45; } to { opacity: 1; } }
 /* 中身は金色の枠のカードに */
@@ -617,6 +629,7 @@ html.splash-on { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .portrait.speaking, .bubble .caret, .chat-line { animation: none; }
   .mary-panel .subtabs button[data-view="community"]::after { animation: none; }
+  .tab-ind { transition: none; }
   .rd-stone { transition: none; }
   .nw-veil, .nw-veil.nw-leave { animation-duration: 0.01s; }
   /* 動きを減らす設定のときは、オープニングは止め絵で短く */
