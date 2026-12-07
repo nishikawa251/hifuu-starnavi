@@ -18,7 +18,7 @@
   --lv3: #8592ff;
   --lv2: #6b7190;
   --lv1: #464b60;
-  --radius: 10px;
+  --radius: 16px;
   --portrait-w: 300px;
   --pad-y: 24px;        /* パネルの内側の余白（たて・よこ） */
   --pad-x: 28px;
@@ -49,7 +49,8 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: 700; margin: 0; letter-
 /* ---------- header ---------- */
 .site-header { padding: 24px 0 4px; }
 .header-inner { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
-.brand h1 { font-size: clamp(1.5rem, 4.4vw, 2.3rem); }
+.brand-sub { margin: 0; font-size: 0.72rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
+.brand h1 { font-size: clamp(1.5rem, 4.4vw, 2.3rem); text-shadow: 0 0 24px rgba(143, 211, 255, 0.35); }
 .header-tools { display: flex; gap: 8px; align-items: center; }
 select, .ghost-btn {
   font: inherit; font-size: 0.95rem; color: var(--text);
@@ -66,7 +67,7 @@ a.ghost-btn { display: inline-block; text-decoration: none; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--lv4); outline-offset: 2px; }
 
 .star-clock { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 10px auto 0; color: var(--text-faint); font-size: 0.78rem; }
-.clock-label { padding: 1px 8px; background: var(--renko-soft); border-radius: 4px; color: #ffc2c8; font-size: 0.72rem; }
+.clock-label { padding: 1px 9px; background: var(--renko-soft); border-radius: 999px; color: #ffc2c8; font-size: 0.72rem; }
 .clock-time { font-family: var(--font-head); font-size: 1.15rem; color: var(--text-dim); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
 .clock-sub { font-variant-numeric: tabular-nums; }
 /* 台詞のバージョン切り替え（見比べ用） */
@@ -93,8 +94,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 .panel {
   position: relative; display: grid; column-gap: var(--col-gap); row-gap: 14px;
-  background: rgba(14, 21, 60, 0.5);
-  border: 1px solid var(--line); border-radius: 14px; padding: var(--pad-y) var(--pad-x);
+  background: linear-gradient(180deg, rgba(20, 28, 74, 0.55), rgba(11, 18, 51, 0.35));
+  border: 1px solid var(--line); border-radius: 28px; padding: var(--pad-y) var(--pad-x);
 }
 .renko-panel {
   border-top: 3px solid var(--renko);
@@ -131,8 +132,8 @@ main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 
 .bubble {
-  grid-area: bubble; position: relative; background: rgba(255, 255, 255, 0.95); color: #1b1f3a; border-radius: 12px;
-  padding: 16px 22px; min-height: 110px; font-size: 1rem; line-height: 1.85; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  grid-area: bubble; position: relative; background: rgba(255, 255, 255, 0.95); color: #1b1f3a; border-radius: 20px;
+  padding: 16px 22px; min-height: 110px; font-size: 1rem; line-height: 1.85; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
 }
 .bubble::after { content: ''; position: absolute; top: 34px; width: 18px; height: 18px; background: inherit; transform: rotate(45deg); }
 .renko-panel .bubble::after { left: -8px; }
@@ -150,28 +151,28 @@ main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 /* ボタンが並んだ「切り替えスイッチ」型。選択中はキャラクターの色で塗る */
 .subtabs {
   position: relative; display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%;
-  padding: 4px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(190, 205, 255, 0.22); border-radius: 10px;
+  padding: 4px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(190, 205, 255, 0.22); border-radius: 14px;
 }
 .subtabs button {
   position: relative; z-index: 1;
   flex: 0 0 auto; font: inherit; font-size: 0.95rem; font-weight: 500; color: #d3d8f5; background: transparent;
-  border: 0; border-radius: 7px; padding: 7px 16px; cursor: pointer; white-space: nowrap;
+  border: 0; border-radius: 10px; padding: 7px 16px; cursor: pointer; white-space: nowrap;
   transition: background-color 0.15s, color 0.25s;
 }
 .subtabs button:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
-.subtabs button[aria-selected="true"] { color: #1a1026; font-weight: 700; }
+.subtabs button[aria-selected="true"] { color: #1a1026; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
 .renko-panel .subtabs button[aria-selected="true"] { background: var(--renko); }
 .mary-panel .subtabs button[aria-selected="true"] { background: var(--mary); }
 /* 選ばれたタブの後ろの札（JS で置く）。札があるときは、タブ自身は塗らずに札を滑らせる */
 .tab-ind {
-  position: absolute; left: 0; top: 0; z-index: 0; border-radius: 7px; pointer-events: none;
-  background: var(--mary); opacity: 0;
+  position: absolute; left: 0; top: 0; z-index: 0; border-radius: 10px; pointer-events: none;
+  background: var(--mary); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); opacity: 0;
   transition: transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1), width 0.35s cubic-bezier(0.3, 0.8, 0.3, 1), height 0.35s, background 0.35s;
 }
 .tab-ind.no-anim { transition: none; }
 .subtabs.has-ind .tab-ind { opacity: 1; }
 .renko-panel .tab-ind { background: var(--renko); }
-.subtabs.has-ind button[aria-selected="true"], .subtabs.has-ind button[aria-selected="true"]:hover { background: transparent; }
+.subtabs.has-ind button[aria-selected="true"], .subtabs.has-ind button[aria-selected="true"]:hover { background: transparent; box-shadow: none; }
 .view { min-width: 0; }
 .view-note { margin: 10px 0 0; font-size: 0.8rem; color: var(--text-faint); }
 .view-note-top { margin: 0 0 10px; }
@@ -214,7 +215,7 @@ main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 .weekly { display: grid; grid-template-columns: repeat(7, minmax(78px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .day {
   font: inherit; color: inherit; text-align: center; cursor: pointer; background: var(--card); border: 1px solid var(--line);
-  border-radius: 10px; padding: 10px 4px; display: grid; gap: 2px; justify-items: center; border-bottom: 4px solid var(--lvc, var(--lv2));
+  border-radius: 14px; padding: 10px 4px; display: grid; gap: 2px; justify-items: center; border-bottom: 4px solid var(--lvc, var(--lv2));
 }
 .day:hover { background: var(--card-strong); }
 .day[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -228,7 +229,7 @@ main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 .nation { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .city {
   font: inherit; color: inherit; cursor: pointer; text-align: left; background: var(--card); border: 1px solid var(--line);
-  border-left: 5px solid var(--lvc, var(--lv2)); border-radius: 8px; padding: 8px 12px; display: grid; grid-template-columns: 1fr auto; align-items: center;
+  border-left: 5px solid var(--lvc, var(--lv2)); border-radius: 12px; padding: 8px 12px; display: grid; grid-template-columns: 1fr auto; align-items: center;
 }
 .city:hover { background: var(--card-strong); }
 .city.current { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -254,7 +255,7 @@ main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 .moon-name { font-family: var(--font-head); font-size: 1.25rem; font-weight: 700; margin: 0 0 4px; }
 
 .planets { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-.planet { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 0.85rem; }
+.planet { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 0.85rem; }
 .planet .p-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .planet .p-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
 .planet .p-name { font-weight: 700; font-size: 1rem; }
@@ -264,7 +265,7 @@ main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 .planet-off { grid-column: 1 / -1; margin: 2px 0 0; font-size: 0.82rem; color: var(--text-faint); }
 
 .consts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.const { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 0.85rem; }
+.const { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 0.85rem; }
 .const .k-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .const .k-name { font-weight: 700; font-size: 1rem; }
 .const .k-pos { color: var(--mary); font-size: 0.75rem; white-space: nowrap; }
@@ -272,7 +273,7 @@ main { display: grid; gap: 32px; padding: 8px 16px 48px; }
 .empty { color: var(--text-faint); font-size: 0.9rem; }
 
 .meteors { display: grid; gap: 8px; }
-.meteor { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; }
+.meteor { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 0.85rem; }
 .meteor .m-days { font-family: var(--font-head); font-size: 1.3rem; text-align: center; min-width: 3.2em; line-height: 1.1; }
 .meteor .m-days small { display: block; font-size: 0.65rem; color: var(--text-dim); }
 .meteor .m-name { font-weight: 700; font-size: 0.98rem; }
@@ -336,7 +337,7 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
 .nw-card {
   position: absolute; left: 50%; bottom: max(20px, 6vh); transform: translateX(-50%);
   width: min(560px, calc(100% - 24px)); max-height: calc(100% - 40px); overflow: auto; overscroll-behavior: contain;
-  background: rgba(24, 12, 38, 0.97); border: 1px solid rgba(255, 190, 220, 0.35); border-radius: 14px; padding: 16px 16px 14px;
+  background: rgba(24, 12, 38, 0.97); border: 1px solid rgba(255, 190, 220, 0.35); border-radius: 22px; padding: 16px 16px 14px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 60px rgba(255, 170, 210, 0.15);
 }
 .nw-place { margin: 0 0 12px; font-family: var(--font-head); color: #ffc4d6; letter-spacing: 0.12em; font-size: 0.92rem; text-align: center; }
@@ -358,8 +359,8 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
 
 /* ---------- カフェテラスの雑談（掛け合い） ---------- */
 .chat-panel { display: block; }
-/* 上の線は、左（蓮子の側）が赤、右（メリーの側）が紫 */
-.chat-panel::before { content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, var(--renko) 50%, var(--mary) 50%); }
+/* 上の線を、蓮子の赤からメリーの紫へのグラデーションに */
+.chat-panel::before { content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, var(--renko), var(--mary)); }
 .chat-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .chat-head h2 { font-size: 1.3rem; }
 .chat-sub { margin: 0; font-size: 0.82rem; color: var(--text-faint); }
@@ -374,7 +375,7 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
 .chat-line.renko .chat-face { box-shadow: 0 0 0 2px var(--renko); }
 .chat-line.mary .chat-face { box-shadow: 0 0 0 2px var(--mary); }
 .chat-face img { width: 100%; height: 100%; display: block; }
-.chat-msg { position: relative; padding: 9px 15px; border-radius: 12px; font-size: 0.97rem; line-height: 1.7; color: #1b1f3a; }
+.chat-msg { position: relative; padding: 9px 15px; border-radius: 16px; font-size: 0.97rem; line-height: 1.7; color: #1b1f3a; }
 .chat-line.renko .chat-msg { background: #ffe9ec; border-bottom-left-radius: 4px; }
 .chat-line.mary .chat-msg { background: #efe8ff; border-bottom-right-radius: 4px; }
 .chat-name { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; }
@@ -385,36 +386,39 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
 .chat-log { cursor: pointer; }
 
 /* ---------- みんなの星空（メリーの星空案内のタブ） ---------- */
-/* タブは金色の文字＋点で目立たせる。開いているときは金色で塗る */
+/* タブは金色の文字＋光る点で目立たせる。開いているときは金色で塗る */
 .mary-panel .subtabs button[data-view="community"] { position: relative; color: var(--gold); font-weight: 700; }
 .mary-panel .subtabs button[data-view="community"]::after {
   content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--gold); animation: community-glow 1.8s ease-in-out infinite alternate;
+  background: var(--gold); box-shadow: 0 0 6px 1px rgba(255, 217, 102, 0.8); animation: community-glow 1.8s ease-in-out infinite alternate;
 }
-.mary-panel .subtabs button[data-view="community"][aria-selected="true"] { color: #2a1d00; background: var(--gold); }
-.mary-panel .subtabs[data-active="community"] .tab-ind { background: var(--gold); }
+.mary-panel .subtabs button[data-view="community"][aria-selected="true"] { color: #2a1d00; background: linear-gradient(135deg, #fff0b8, var(--gold)); }
+.mary-panel .subtabs[data-active="community"] .tab-ind { background: linear-gradient(135deg, #fff0b8, var(--gold)); }
 .mary-panel .subtabs button[data-view="community"][aria-selected="true"]::after { display: none; }
 @keyframes community-glow { from { opacity: 0.45; } to { opacity: 1; } }
-/* 中身は金色の枠に */
+/* 中身は金色の枠のカードに */
 .community {
   position: relative; padding: 18px 20px; border-radius: var(--radius);
-  background: rgba(255, 217, 102, 0.07); border: 1px solid rgba(255, 217, 102, 0.4);
+  background: linear-gradient(180deg, rgba(255, 217, 102, 0.12), rgba(255, 217, 102, 0.03) 60%);
+  border: 1px solid rgba(255, 217, 102, 0.4); box-shadow: 0 0 24px rgba(255, 217, 102, 0.08) inset;
 }
-.community-tag { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--gold); letter-spacing: 0.04em; }
+.community::before { content: ''; position: absolute; left: 20px; right: 20px; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, rgba(255, 217, 102, 0.15), var(--gold), rgba(255, 217, 102, 0.15)); }
+.community-tag { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--gold); letter-spacing: 0.04em; text-shadow: 0 0 12px rgba(255, 217, 102, 0.45); }
 .community-lead { margin: 4px 0 16px; font-size: 0.9rem; color: var(--text-dim); line-height: 1.7; }
 .community-view { margin-bottom: 16px; }
 /* 投稿メニュー（一番下のプルダウン） */
 .community-post { margin-top: 16px; }
 .community-post summary {
   display: inline-flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; user-select: none;
-  padding: 9px 20px; border-radius: 8px; font-weight: 700; color: #1a1026; background: var(--mary);
+  padding: 9px 20px; border-radius: 8px; font-weight: 700; color: #1a1026;
+  background: linear-gradient(90deg, var(--renko), var(--mary)); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 .community-post summary::-webkit-details-marker { display: none; }
 .community-post summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
 .community-post[open] summary::after { transform: translateY(2px) rotate(-135deg); }
 .community-post summary:focus-visible { outline: 2px solid var(--lv4); outline-offset: 2px; }
 .community-post-list {
-  margin-top: 8px; padding: 12px 14px; max-width: 680px; border-radius: 10px;
+  margin-top: 8px; padding: 12px 14px; max-width: 680px; border-radius: 14px;
   background: var(--card-strong); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 .community-post-hint { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-dim); }
@@ -433,7 +437,7 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
   text-decoration: none; color: var(--text); background: var(--card-strong); border: 1px solid var(--line);
 }
 .community-btns a:hover { border-color: rgba(190, 205, 255, 0.45); }
-.community-btns a.primary { color: #1a1026; background: var(--mary); border-color: var(--mary); }
+.community-btns a.primary { color: #1a1026; background: linear-gradient(90deg, var(--renko), var(--mary)); border: 0; }
 .community-btns a::after { content: '↗'; font-size: 0.8em; opacity: 0.75; }
 .community-safety { background: rgba(255, 217, 102, 0.07); border: 1px solid rgba(255, 217, 102, 0.35); border-radius: var(--radius); padding: 12px 16px; }
 .community-safety h3 { font-size: 1rem; margin-bottom: 6px; color: #ffe9a8; }
@@ -446,7 +450,7 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
 .chart-tools { display: flex; align-items: center; gap: 12px; }
 .ar-open {
   font: inherit; font-size: 0.88rem; font-weight: 700; color: #1a1026; cursor: pointer; white-space: nowrap;
-  background: var(--mary); border: 0; border-radius: 8px; padding: 6px 14px;
+  background: var(--mary); border: 0; border-radius: 8px; padding: 6px 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 .ar-open::before { content: ''; display: inline-block; width: 14px; height: 11px; margin-right: 6px; vertical-align: -1px; border: 2px solid currentColor; border-radius: 3px; box-sizing: border-box; background: radial-gradient(circle, currentColor 2.4px, transparent 2.6px); }
 html.ar-on { overflow: hidden; }
@@ -457,7 +461,7 @@ html.ar-on { overflow: hidden; }
 }
 .ar-intro[hidden] { display: none; }
 .ar-intro-card {
-  width: min(460px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px 22px; border-radius: 12px;
+  width: min(460px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px 22px; border-radius: 18px;
   background: #151b3d; border: 1px solid rgba(205, 184, 255, 0.45); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
 }
 .ar-intro-title { margin: 0 0 12px; font-size: 1.15rem; color: var(--mary); }
@@ -465,7 +469,7 @@ html.ar-on { overflow: hidden; }
 .ar-intro-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .ar-intro-btns button { font: inherit; font-size: 0.92rem; font-weight: 700; border-radius: 8px; padding: 8px 20px; cursor: pointer; }
 .ar-intro-cancel { color: var(--text-dim); background: transparent; border: 1px solid var(--line); }
-.ar-intro-start { color: #1a1026; background: var(--mary); border: 0; }
+.ar-intro-start { color: #1a1026; background: var(--mary); border: 0; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
 .ar-intro-btns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .ar { position: fixed; inset: 0; z-index: 200; background: #050816; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .ar[hidden] { display: none; }
@@ -559,10 +563,11 @@ html.splash-on { overflow: hidden; }
 }
 
 .sp-logo { position: absolute; left: 0; right: 0; bottom: 7vh; padding: 0 16px; text-align: center; }
+.sp-sub { margin: 0; font-size: 0.72rem; letter-spacing: 0.4em; color: #b8c0e6; text-transform: uppercase; animation: sp-fade 0.8s ease 1.2s both; }
 .sp-title {
   margin: 0.15em 0 0.2em; font-family: var(--font-head); font-weight: 700; color: #fff; white-space: nowrap;
   font-size: clamp(1.7rem, 7.4vw, 3.5rem); letter-spacing: 0.08em;
-  text-shadow: 0 2px 12px rgba(5, 8, 22, 0.75);
+  text-shadow: 0 0 18px rgba(143, 211, 255, 0.6), 0 0 42px rgba(185, 155, 255, 0.4);
 }
 .sp-title .sp-gap { width: 0.3em; }
 .sp-title span { display: inline-block; animation: sp-char 0.7s ease-out both; animation-delay: calc(1.3s + var(--i) * 70ms); }
@@ -591,7 +596,7 @@ html.splash-on { overflow: hidden; }
   main { padding-left: 12px; padding-right: 12px; }
   /* スマホはゲームの会話画面ふうに：キャラを大きく上に、吹き出しを横幅いっぱいで下に */
   :root { --pad-y: 18px; --pad-x: 14px; }
-  .panel { border-radius: 12px; }
+  .panel { border-radius: 22px; }
   .renko-panel, .mary-panel {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "head" "portrait" "bubble" "body";
