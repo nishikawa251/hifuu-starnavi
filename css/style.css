@@ -375,7 +375,23 @@ html.netherworld #sky-bg { filter: sepia(1) saturate(4) hue-rotate(285deg) brigh
 .chat-log { cursor: pointer; }
 
 /* ---------- みんなの星空（メリーの星空案内のタブ） ---------- */
-.community-tag { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--gold); letter-spacing: 0.04em; }
+/* タブは金色の文字＋光る点で目立たせる。開いているときは金色で塗る */
+.mary-panel .subtabs button[data-view="community"] { position: relative; color: var(--gold); font-weight: 700; }
+.mary-panel .subtabs button[data-view="community"]::after {
+  content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--gold); box-shadow: 0 0 6px 1px rgba(255, 217, 102, 0.8); animation: community-glow 1.8s ease-in-out infinite alternate;
+}
+.mary-panel .subtabs button[data-view="community"][aria-selected="true"] { color: #2a1d00; background: linear-gradient(135deg, #fff0b8, var(--gold)); }
+.mary-panel .subtabs button[data-view="community"][aria-selected="true"]::after { display: none; }
+@keyframes community-glow { from { opacity: 0.45; } to { opacity: 1; } }
+/* 中身は金色の枠のカードに */
+.community {
+  position: relative; padding: 18px 20px; border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 217, 102, 0.12), rgba(255, 217, 102, 0.03) 60%);
+  border: 1px solid rgba(255, 217, 102, 0.4); box-shadow: 0 0 24px rgba(255, 217, 102, 0.08) inset;
+}
+.community::before { content: ''; position: absolute; left: 20px; right: 20px; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, rgba(255, 217, 102, 0.15), var(--gold), rgba(255, 217, 102, 0.15)); }
+.community-tag { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--gold); letter-spacing: 0.04em; text-shadow: 0 0 12px rgba(255, 217, 102, 0.45); }
 .community-lead { margin: 4px 0 16px; font-size: 0.9rem; color: var(--text-dim); line-height: 1.7; }
 .community-view { margin-bottom: 16px; }
 /* 投稿メニュー（一番下のプルダウン） */
@@ -499,8 +515,9 @@ html.splash-on { overflow: hidden; }
 
 .sp-figs { position: absolute; left: 50%; bottom: 0; height: var(--h); transform: translateX(-50%); display: flex; align-items: flex-end; }
 .sp-fig { display: block; width: auto; filter: drop-shadow(0 0 1.5px rgba(255, 240, 200, 0.9)) drop-shadow(0 0 14px rgba(255, 236, 180, 0.25)); }
-/* 元画像の縮尺をそろえる（蓮子 692px / メリー 762px） */
-.sp-renko { height: calc(var(--h) * 0.908); margin-right: calc(var(--h) * -0.1); animation: sp-from-left 0.9s ease-out 0.5s both; }
+/* 二人の背の高さ（蓮子は帽子のてっぺん、メリーは頭のてっぺん）をそろえる
+   蓮子 692px の上 15px、メリー 762px の上 40px が透明 → (722/762) / (677/692) ≈ 0.968 */
+.sp-renko { height: calc(var(--h) * 0.968); margin-right: calc(var(--h) * -0.1); animation: sp-from-left 0.9s ease-out 0.5s both; }
 .sp-mary { height: var(--h); animation: sp-from-right 0.9s ease-out 0.65s both; }
 @keyframes sp-from-left { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
 @keyframes sp-from-right { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
@@ -568,6 +585,7 @@ html.splash-on { overflow: hidden; }
   .facts-row { gap: 0 14px; }
   .subtabs { width: 100%; flex-wrap: wrap; }   /* 英語のように長い見出しは2段に折り返す（日本語は1段に収まる） */
   .subtabs button { flex: 1 1 auto; padding: 7px 4px; }
+  .community { padding: 14px 14px; }
   .weekly { grid-template-columns: repeat(7, 76px); }
   .meteor { grid-template-columns: auto 1fr; }
   .meteor .m-moon { grid-column: 2; text-align: left; }
@@ -575,6 +593,7 @@ html.splash-on { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .portrait.speaking, .bubble .caret, .chat-line { animation: none; }
+  .mary-panel .subtabs button[data-view="community"]::after { animation: none; }
   .rd-stone { transition: none; }
   .nw-veil, .nw-veil.nw-leave { animation-duration: 0.01s; }
   /* 動きを減らす設定のときは、オープニングは止め絵で短く */
